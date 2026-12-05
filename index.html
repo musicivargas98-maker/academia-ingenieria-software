@@ -130,6 +130,19 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   .mod{grid-template-columns:auto 1fr}
   .mod .ctl{grid-column:2}
 }
+
+.md{max-width:860px;line-height:1.65}
+.md h1{font-size:28px;margin:6px 0 14px}.md h2{font-size:22px;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.md h3{font-size:18px;margin:22px 0 8px}.md h4{font-size:16px;margin:18px 0 6px}
+.md p{margin:0 0 12px}.md ul,.md ol{margin:0 0 12px;padding-left:24px}.md li{margin:3px 0}
+.md code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+.md pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;margin:0 0 14px}
+.md pre code{background:none;padding:0;font-size:13px;line-height:1.5}
+.md blockquote{margin:0 0 12px;padding:2px 14px;border-left:4px solid var(--line);color:var(--muted);background:var(--bg2);border-radius:0 6px 6px 0}
+.md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.md .tblwrap{overflow:auto;margin:0 0 14px}.md table{border-collapse:collapse;font-size:14px}
+.md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}.md th{background:var(--bg2)}
+.lessons{margin:8px 0 0;padding-left:20px}.lessons li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -571,7 +584,7 @@ function streaks(){
    ===================================================================== */
 const VIEWS = [
  ["panel","▦","Panel de progreso"],["malla","☰","Malla curricular"],["biblioteca","▤","Biblioteca"],
- ["quizzes","?","Quizzes"],["proyectos","◆","Proyectos"],["cheatsheet",">_","Cheatsheet"],["cuaderno","✎","Cuaderno técnico"]
+ ["quizzes","?","Quizzes"],["proyectos","◆","Proyectos"],["cheatsheet",">_","Cheatsheet"],["lecciones","📖","Lecciones"],["cuaderno","✎","Cuaderno técnico"]
 ];
 const UI = { malla:{phase:0,state:"all",cat:"all",q:""}, lib:{phase:0,type:"all",q:""}, quiz:null, quizPhase:1, cheat:"Git", cheatQ:"", notePhase:1 };
 
@@ -580,14 +593,14 @@ function buildNav(){
   for (const [id,ico,label] of VIEWS)
     nav.append(h("button",{type:"button","data-view":id,onclick:()=>{ location.hash = id; }}, h("span",{class:"ico"},ico), label));
 }
-function currentView(){ const id = location.hash.replace("#",""); return VIEWS.some(v=>v[0]===id) ? id : "panel"; }
+function currentView(){ const id = location.hash.replace("#","").split("/")[0]; return VIEWS.some(v=>v[0]===id) ? id : "panel"; }
 function route(){
   const id = currentView();
   for (const b of $("#nav").children) b.toggleAttribute("aria-current", false), b.removeAttribute("aria-current");
   const cur = $("#nav").querySelector('[data-view="'+id+'"]'); if (cur) cur.setAttribute("aria-current","page");
   const v = $("#view"); v.textContent="";
   if (!storageOK) v.append(h("div",{class:"warnbox",role:"alert"},"⚠ Tu navegador no permite guardar datos locales (modo privado o permisos). El progreso solo durará esta sesión: usa «Exportar JSON» para respaldarlo."));
-  ({panel:viewPanel,malla:viewMalla,biblioteca:viewLib,quizzes:viewQuiz,proyectos:viewProj,cheatsheet:viewCheat,cuaderno:viewNotes})[id](v);
+  ({panel:viewPanel,malla:viewMalla,biblioteca:viewLib,quizzes:viewQuiz,proyectos:viewProj,cheatsheet:viewCheat,lecciones:viewLecciones,cuaderno:viewNotes})[id](v);
   updateChrome();
   window.scrollTo(0,0);
 }
@@ -667,7 +680,7 @@ function viewPanel(v){
   v.append(h("div",{class:"card mt2"},h("h3",null,"Documentos de la Academia"),
     h("div",{class:"row small"},
       ["00_GUIA_Y_HABITOS_BIG_TECH.md","MALLA_CURRICULAR_MAESTRA.md","recursos/BIBLIOTECA_UNIVERSIDADES.md","recursos/GLOSARIO_CS_INGENIERIA.md","recursos/CHEATSHEET_COMANDOS.md","plantillas_big_tech/DESIGN_DOC_RFC.md","plantillas_big_tech/CODE_REVIEW_CHECKLIST.md","plantillas_big_tech/BLAMELESS_POSTMORTEM.md","fases/fase_01/README_FASE.md"]
-        .map(f=>h("a",{href:f,target:"_blank",rel:"noopener"},f)))));
+        .map(f=>h("a",{href:"#lecciones/"+f},f)))));
 }
 function exportJSON(){
   const payload = Object.assign({exportedAt:new Date().toISOString(), app:"academia-ingenieria-software"}, S);
@@ -738,7 +751,7 @@ function viewMalla(v){
       if (!ms.length) continue; shown += ms.length;
       const s = phaseStats(p.n);
       list.append(h("div",{class:"phase-h"},h("h2",null,"Fase "+p.n+" · "+p.name),p.milestone?h("span",{class:"badge warn"},"★ NIVEL EMPLEABLE al terminar"):null,
-        h("span",{class:"badge"},p.months),h("span",{class:"small muted"},s.done+"/"+s.total+" · "+s.pct+"%")),
+        h("span",{class:"badge"},p.months),h("span",{class:"small muted"},s.done+"/"+s.total+" · "+s.pct+"%"),h("a",{class:"btn sm",href:"#lecciones/fases/fase_0"+p.n+"/README_FASE.md"},"📖 Leer lecciones")),
         h("div",{style:"margin-bottom:10px"},bar(s.pct,s.pct===100?"ok":"")));
       ms.forEach(m=>list.append(rowFor(m)));
     }
@@ -953,6 +966,197 @@ function viewNotes(v){
 /* =====================================================================
    ARRANQUE
    ===================================================================== */
+/* =====================================================================
+   VISTA: LECCIONES (lector de Markdown sin dependencias)
+   ===================================================================== */
+const REPO = "https://github.com/musicivargas98-maker/academia-ingenieria-software";
+const DOCS = [];
+[["00_GUIA_Y_HABITOS_BIG_TECH.md","Guía de estudio y hábitos"],["MALLA_CURRICULAR_MAESTRA.md","Malla curricular maestra"],
+ ["Academia_Ingenieria_Software.md","Visión general de la Academia"],["Reglas_del_Proyecto.md","Reglas del proyecto"],
+ ["recursos/BIBLIOTECA_UNIVERSIDADES.md","Biblioteca de universidades"],["recursos/GLOSARIO_CS_INGENIERIA.md","Glosario de CS e ingeniería"],
+ ["recursos/CHEATSHEET_COMANDOS.md","Cheatsheet de comandos"],["plantillas_big_tech/DESIGN_DOC_RFC.md","Plantilla: Design Doc / RFC"],
+ ["plantillas_big_tech/CODE_REVIEW_CHECKLIST.md","Plantilla: Code review"],["plantillas_big_tech/BLAMELESS_POSTMORTEM.md","Plantilla: Postmortem sin culpa"]]
+  .forEach(([p,l])=>DOCS.push({path:p,label:l,phase:0}));
+for (const p of PH){
+  const d = "fases/fase_0"+p.n+"/";
+  DOCS.push({path:d+"README_FASE.md",label:"Guía de la fase",phase:p.n});
+  for (let k=1;k<=4;k++) DOCS.push({path:d+"modulo_0"+k+".md",label:"Módulo "+k,phase:p.n});
+}
+const MD_PATH_RE = /^(?:[\w\-]+\/)*[\w\-]+\.md$/;
+const mdCache = new Map();
+
+const escH = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function slugify(t){
+  return t.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,"").trim().replace(/\s/g,"-");
+}
+function plainText(s){
+  return s.replace(/`([^`]*)`/g,"$1").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g,"$1");
+}
+function resolvePath(baseDir, rel){
+  const out = baseDir ? baseDir.split("/").filter(Boolean) : [];
+  for (const seg of rel.split("/")){
+    if (seg===".."||seg==="."||seg==="") { if (seg==="..") out.pop(); continue; }
+    out.push(seg);
+  }
+  return out.join("/");
+}
+function mdLink(text, url, baseDir){
+  const raw = url.replace(/&amp;/g,"&");
+  if (/^https?:\/\//i.test(raw)) return '<a href="'+escH(raw)+'" target="_blank" rel="noopener">'+text+'</a>';
+  if (raw.startsWith("#")) return '<a href="#" data-anchor="'+escH(raw.slice(1))+'">'+text+'</a>';
+  const [rel, anchor] = raw.split("#");
+  const full = resolvePath(baseDir, rel);
+  if (MD_PATH_RE.test(full)) return '<a href="#lecciones/'+escH(full)+(anchor?"~"+escH(anchor):"")+'">'+text+'</a>';
+  const kind = /\.[A-Za-z0-9]+$/.test(full) ? "blob" : "tree";
+  return '<a href="'+REPO+'/'+kind+'/main/'+escH(full)+'" target="_blank" rel="noopener">'+text+'</a>';
+}
+function mdInline(s, baseDir){
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g,(_,c)=>{ codes.push(c); return "\u0000"+(codes.length-1)+"\u0001"; });
+  s = escH(s);
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g,(_,a)=>a);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(_,t,u)=>mdLink(t,u,baseDir));
+  s = s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  s = s.replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g,"$1<em>$2</em>");
+  s = s.replace(/(^|[^\w])_([^_\s][^_]*?)_(?![\w])/g,"$1<em>$2</em>");
+  return s.replace(/\u0000(\d+)\u0001/g,(_,i)=>"<code>"+escH(codes[Number(i)])+"</code>");
+}
+const RE_FENCE = /^\s*```(\S*)/, RE_FENCE_END = /^\s*```\s*$/, RE_HEAD = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const RE_HR = /^\s*([-*_])(\s*\1){2,}\s*$/, RE_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const RE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+function splitRow(l){
+  let t = l.trim(); if (t.startsWith("|")) t = t.slice(1); if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0,-1);
+  return t.split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,"|"));
+}
+function isBlockStart(l, next){
+  return RE_FENCE.test(l) || RE_HEAD.test(l) || RE_HR.test(l) || /^\s*>/.test(l) || RE_ITEM.test(l) || (l.includes("|") && next!=null && RE_SEP.test(next));
+}
+function mdBlocks(lines, baseDir, ids){
+  let out = "", i = 0; const n = lines.length;
+  while (i<n){
+    const l = lines[i];
+    if (!l.trim()){ i++; continue; }
+    let m;
+    if ((m = RE_FENCE.exec(l))){
+      const buf = []; i++;
+      while (i<n && !RE_FENCE_END.test(lines[i])) buf.push(lines[i++]);
+      i++; out += '<pre><code>'+escH(buf.join("\n"))+'</code></pre>'; continue;
+    }
+    if ((m = RE_HEAD.exec(l))){
+      const lvl = m[1].length; let id = slugify(plainText(m[2])), k = ids[id]||0; ids[id] = k+1; if (k) id += "-"+k;
+      out += "<h"+lvl+' id="'+escH(id)+'">'+mdInline(m[2],baseDir)+"</h"+lvl+">"; i++; continue;
+    }
+    if (RE_HR.test(l)){ out += "<hr>"; i++; continue; }
+    if (/^\s*>/.test(l)){
+      const buf = []; while (i<n && /^\s*>/.test(lines[i])) buf.push(lines[i++].replace(/^\s*>\s?/,""));
+      out += "<blockquote>"+mdBlocks(buf,baseDir,ids)+"</blockquote>"; continue;
+    }
+    if (l.includes("|") && i+1<n && RE_SEP.test(lines[i+1])){
+      const head = splitRow(l); i += 2; const rows = [];
+      while (i<n && lines[i].trim() && lines[i].includes("|")) rows.push(splitRow(lines[i++]));
+      out += '<div class="tblwrap"><table><thead><tr>'+head.map(c=>"<th>"+mdInline(c,baseDir)+"</th>").join("")+"</tr></thead><tbody>"+
+        rows.map(r=>"<tr>"+r.map(c=>"<td>"+mdInline(c,baseDir)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"; continue;
+    }
+    if (RE_ITEM.test(l)){
+      const stack = []; let html = "";
+      while (i<n){
+        const ln = lines[i];
+        if (!ln.trim()){
+          let j = i+1; while (j<n && !lines[j].trim()) j++;
+          if (j<n && (RE_ITEM.test(lines[j]) || /^\s{2,}\S/.test(lines[j]))){ i = j; continue; } break;
+        }
+        const it = RE_ITEM.exec(ln);
+        if (it){
+          const ind = it[1].replace(/\t/g,"    ").length, tag = /\d/.test(it[2]) ? "ol" : "ul";
+          while (stack.length && ind < stack[stack.length-1].ind){ html += "</li></"+stack.pop().tag+">"; }
+          if (stack.length && ind === stack[stack.length-1].ind && stack[stack.length-1].tag !== tag){ html += "</li></"+stack.pop().tag+">"; }
+          if (stack.length && ind === stack[stack.length-1].ind) html += "</li>";
+          else { stack.push({ind,tag}); html += "<"+tag+">"; }
+          let txt = it[3].replace(/^\[ \]\s*/,"☐ ").replace(/^\[[xX]\]\s*/,"☑ ");
+          html += "<li>"+mdInline(txt,baseDir); i++; continue;
+        }
+        if (RE_FENCE.test(ln) && /^\s+/.test(ln)){
+          const buf = []; i++;
+          while (i<n && !RE_FENCE_END.test(lines[i])) buf.push(lines[i++].replace(/^\s{0,6}/,""));
+          i++; html += '<pre><code>'+escH(buf.join("\n"))+'</code></pre>'; continue;
+        }
+        if (/^\s{2,}\S/.test(ln)){ html += " "+mdInline(ln.trim(),baseDir); i++; continue; }
+        break;
+      }
+      while (stack.length) html += "</li></"+stack.pop().tag+">";
+      out += html; continue;
+    }
+    const buf = [l]; i++;
+    while (i<n && lines[i].trim() && !isBlockStart(lines[i], lines[i+1])) buf.push(lines[i++]);
+    out += "<p>"+mdInline(buf.map(s=>s.trim()).join(" "),baseDir)+"</p>";
+  }
+  return out;
+}
+function mdToHtml(text, path){
+  const baseDir = path.includes("/") ? path.slice(0,path.lastIndexOf("/")) : "";
+  return mdBlocks(text.replace(/\r/g,"").split("\n"), baseDir, {});
+}
+async function fetchDoc(path){
+  if (mdCache.has(path)) return mdCache.get(path);
+  const r = await fetch(path);
+  if (!r.ok) throw new Error("HTTP "+r.status);
+  const t = await r.text(); mdCache.set(path,t); return t;
+}
+function lessonsParse(){
+  const rest = location.hash.slice("#lecciones".length);
+  if (!rest.startsWith("/")) return {path:"",anchor:""};
+  let s = rest.slice(1); try { s = decodeURIComponent(s); } catch(e){}
+  const [path, anchor] = s.split("~");
+  return {path: MD_PATH_RE.test(path) && !path.includes("..") ? path : "", anchor: anchor||""};
+}
+function viewLecciones(v){
+  const {path, anchor} = lessonsParse();
+  if (!path) return lessonsIndex(v);
+  const idx = DOCS.findIndex(d=>d.path===path), doc = DOCS[idx];
+  v.append(h("p",{class:"small"},h("a",{href:"#lecciones"},"← Todas las lecciones")));
+  const art = h("article",{class:"md"},h("p",{class:"muted"},"Cargando…")); v.append(art);
+  fetchDoc(path).then(text=>{
+    art.innerHTML = mdToHtml(text, path);
+    art.addEventListener("click",e=>{
+      const a = e.target.closest("a[data-anchor]"); if (!a) return;
+      e.preventDefault(); const el = document.getElementById(a.getAttribute("data-anchor")); if (el) el.scrollIntoView();
+    });
+    const nav = h("div",{class:"row spread mt2"},
+      idx>0 ? h("a",{class:"btn",href:"#lecciones/"+DOCS[idx-1].path},"← "+lessonName(DOCS[idx-1])) : h("span"),
+      h("a",{class:"btn small",href:path,target:"_blank",rel:"noopener"},"Ver texto original"),
+      idx>=0 && idx<DOCS.length-1 ? h("a",{class:"btn",href:"#lecciones/"+DOCS[idx+1].path},lessonName(DOCS[idx+1])+" →") : h("span"));
+    v.append(nav);
+    const target = anchor ? document.getElementById(anchor) : null;
+    if (target) target.scrollIntoView(); else window.scrollTo(0,0);
+  }).catch(()=>{
+    art.textContent = "";
+    art.append(h("div",{class:"warnbox"},"No se pudo cargar la lección. Este lector necesita abrirse desde un servidor web (la dirección de Vercel o un servidor local); no funciona abriendo index.html con doble clic. Mientras tanto puedes leerla en GitHub: ",
+      h("a",{href:REPO+"/blob/main/"+path,target:"_blank",rel:"noopener"},path)));
+  });
+}
+function lessonName(d){ return d.phase ? "Fase "+d.phase+" · "+d.label : d.label; }
+function lessonsIndex(v){
+  v.append(h("h1",{class:"page-title"},"Lecciones"),
+    h("p",{class:"lead"},"Lee aquí cada guía y módulo con formato. Empieza por la guía de estudio y por la guía de la Fase 1; después sigue los módulos en orden. Los laboratorios de programación se hacen en tu computador, en la carpeta ejercicios/."));
+  const titles = [];
+  const cardFor = (name, docs, badge) => {
+    const ul = h("ul",{class:"lessons"});
+    for (const d of docs){
+      const t = h("span",{class:"muted small"});
+      titles.push([d.path,t]);
+      ul.append(h("li",null,h("a",{href:"#lecciones/"+d.path},d.label)," ",t));
+    }
+    return h("div",{class:"card mt2"},h("div",{class:"row spread"},h("h3",null,name),badge?h("span",{class:"badge"},badge):null),ul);
+  };
+  v.append(cardFor("Empieza aquí: guías generales", DOCS.filter(d=>!d.phase)));
+  for (const p of PH) v.append(cardFor("Fase "+p.n+" · "+p.name, DOCS.filter(d=>d.phase===p.n), p.months));
+  // títulos reales, mejor esfuerzo
+  titles.forEach(([path,el])=>fetchDoc(path).then(t=>{
+    const m = /^#\s+(.+)$/m.exec(t); if (m) el.textContent = "— "+plainText(m[1]).slice(0,90);
+  }).catch(()=>{}));
+}
+
+
 buildNav();
 $("#themeBtn").addEventListener("click",()=>{
   const cur = document.documentElement.getAttribute("data-theme"); S.theme = cur==="dark" ? "light" : "dark"; applyTheme(); save();
