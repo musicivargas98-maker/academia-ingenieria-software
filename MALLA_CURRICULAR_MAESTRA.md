@@ -25,7 +25,7 @@ Fundamentos  Algoritmos  Sistemas    Ingeniería   Distribuidos  Especializació
 | 5 | Sistemas Distribuidos, Cloud, DevOps, System Design | 3–4 meses | MIT 6.824, Kleppmann, Google SRE, AWS/GCP | Plataforma asíncrona con colas, K8s/Docker, CI/CD, Grafana | [fases/fase_05](fases/fase_05/README_FASE.md) |
 | 6 | Especialización en "T", IA Aplicada, Estándares Big Tech | 3–4 meses | Stanford CS229, Berkeley CS 161, Stanford CS143, Hiring Bars | Capstone con usuarios reales + 3–5 PRs Open Source | [fases/fase_06](fases/fase_06/README_FASE.md) |
 
-> **Estado de construcción de la Academia:** Entregas 1 a 6 completas = guías, plantillas, recursos, `index.html` y las **seis fases** (Fase 1 a Fase 6) con sus laboratorios y verificadores. La Academia está completa; el `index.html` contiene los datos de las 6 fases.
+> **Estado de construcción de la Academia:** Entregas 1 a 6 completas = guías, plantillas, recursos, `index.html` y las **seis fases** (Fase 1 a Fase 6) con sus laboratorios y verificadores. La Academia está completa; los datos de las 6 fases que usa el campus web viven en `js/data.js` y el índice de lecciones en `js/manifest.js` (generado con `python scripts/generar_manifest.py`).
 
 ## Fase 1 — Fundamentos de CS y Herramientas (2–3 meses)
 - **Referentes:** Harvard CS50x, UC Berkeley CS 61A, MIT Missing Semester.

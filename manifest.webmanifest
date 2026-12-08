@@ -1,0 +1,17 @@
+{
+  "name": "Academia de Ingeniería de Software",
+  "short_name": "Academia",
+  "description": "Campus de estudio: 6 fases, lecciones, laboratorios, quizzes con repaso espaciado y seguimiento de progreso.",
+  "lang": "es",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0969da",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "icons/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable"}
+  ]
+}
