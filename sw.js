@@ -5,10 +5,11 @@
    - Solo actúa sobre peticiones GET del mismo origen (no toca YouTube ni otros sitios).
    index.html lo registra solo en https: o en localhost. */
 "use strict";
-const CACHE = "academia-v2";
-const CORE = ["./", "index.html", "styles.css", "manifest.webmanifest", "icons/icon.svg",
+const CACHE = "academia-v3";
+const CORE = ["./", "index.html", "styles.css", "manifest.webmanifest",
+  "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "js/data.js", "js/manifest.js", "js/videos.js", "js/markdown.js", "js/widgets.js", "js/app.js"];
-const CACHEABLE = /\.(?:html|css|js|md|svg|webmanifest|json)$/i;
+const CACHEABLE = /\.(?:html|css|js|md|svg|png|webmanifest|json)$/i;
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

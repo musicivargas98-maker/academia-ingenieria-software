@@ -88,12 +88,30 @@ Fundamentos  Algoritmos  Sistemas    Ingeniería   Distribuidos  Especializació
 5. Puedes explicar cada tema clave sin apuntes (Feynman).
 
 ## Mapa de archivos
+El campus web es estático y modular: sin dependencias externas ni *build step*. `index.html` carga `styles.css` y los archivos de `js/` en orden, igual en Vercel que en un servidor local (`python -m http.server 8000`).
+
 ```
-├── index.html                      (Campus interactivo)
-├── 00_GUIA_Y_HABITOS_BIG_TECH.md
-├── MALLA_CURRICULAR_MAESTRA.md
-├── plantillas_big_tech/
-├── recursos/
-├── fases/fase_01 … fase_06/
-└── ejercicios/fase_01 … fase_06/
+├── index.html                      Campus interactivo (estructura liviana; carga CSS y JS)
+├── styles.css                      Estilos del campus (tema claro/oscuro, móvil y escritorio)
+├── js/
+│   ├── data.js                     Fases, módulos, proyectos, biblioteca, cheatsheet, quizzes y mapeo Malla ↔ lecciones
+│   ├── manifest.js                 Índice de lecciones GENERADO por scripts/generar_manifest.py (no editar a mano)
+│   ├── videos.js                   Videos recomendados por lección
+│   ├── markdown.js                 Lector de Markdown y resaltado de sintaxis
+│   ├── widgets.js                  Ejercicios interactivos de las lecciones (Fases 1–6)
+│   └── app.js                      Vistas, progreso, repaso espaciado, Pomodoro y búsqueda (Ctrl+K)
+├── sw.js                           Service worker (red primero, caché como respaldo sin conexión)
+├── manifest.webmanifest            Datos para instalar el campus como app (PWA)
+├── icons/                          icon.svg, icon-maskable.svg, icon-180.png, icon-192.png, icon-512.png
+├── scripts/
+│   └── generar_manifest.py         Regenera js/manifest.js; ejecútalo si cambias los títulos ## de una lección
+├── 00_GUIA_Y_HABITOS_BIG_TECH.md   Cómo estudiar: rutina, 70/30, Feynman y entorno en Windows
+├── MALLA_CURRICULAR_MAESTRA.md     Este documento
+├── Academia_Ingenieria_Software.md Visión general y flujo de estudio
+├── Reglas_del_Proyecto.md          Normas de calidad para mantener la Academia
+├── Perfil_del_Estudiante.md        Guía para crear tu MI_PERFIL.md privado (ignorado por Git)
+├── plantillas_big_tech/            Design Doc / RFC, checklist de code review y postmortem
+├── recursos/                       Biblioteca de universidades, glosario y cheatsheet extendido
+├── fases/fase_01 … fase_06/        README_FASE.md y modulo_01.md … modulo_04.md de cada fase
+└── ejercicios/fase_01 … fase_06/   Laboratorios, tests, verificador y soluciones de referencia
 ```
