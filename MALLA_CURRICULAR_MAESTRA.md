@@ -99,12 +99,14 @@ El campus web es estático y modular: sin dependencias externas ni *build step*.
 │   ├── videos.js                   Videos recomendados por lección
 │   ├── markdown.js                 Lector de Markdown y resaltado de sintaxis
 │   ├── widgets.js                  Ejercicios interactivos de las lecciones (Fases 1–6)
+│   ├── sync.js                     Sincronización opcional entre dispositivos (Supabase): inicio de sesión por correo y fusión del progreso
 │   └── app.js                      Vistas, progreso, repaso espaciado, Pomodoro y búsqueda (Ctrl+K)
 ├── sw.js                           Service worker (red primero, caché como respaldo sin conexión)
 ├── manifest.webmanifest            Datos para instalar el campus como app (PWA)
 ├── icons/                          icon.svg, icon-maskable.svg, icon-180.png, icon-192.png, icon-512.png
 ├── scripts/
-│   └── generar_manifest.py         Regenera js/manifest.js; ejecútalo si cambias los títulos ## de una lección
+│   ├── generar_manifest.py         Regenera js/manifest.js; ejecútalo si cambias los títulos ## de una lección
+│   └── supabase_setup.sql          Crea la tabla «progreso» con sus permisos (ejecutar una vez en Supabase)
 ├── 00_GUIA_Y_HABITOS_BIG_TECH.md   Cómo estudiar: rutina, 70/30, Feynman y entorno en Windows
 ├── MALLA_CURRICULAR_MAESTRA.md     Este documento
 ├── Academia_Ingenieria_Software.md Visión general y flujo de estudio

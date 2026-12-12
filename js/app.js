@@ -144,6 +144,7 @@ function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(S)); if(!storageOK){ storageOK=true; } }
   catch(e){ storageOK=false; }
   updateChrome();
+  if (typeof syncOnSave==="function") syncOnSave();
 }
 function touchToday(){ const t = fmt(new Date()); if (!S.days.includes(t)){ S.days.push(t); S.days.sort(); } }
 
@@ -237,6 +238,7 @@ function updateChrome(){
   const o = overall(), st = streaks(), mini = $("#mini"); mini.textContent="";
   mini.append(h("div",{class:"row spread small"},h("span",null,"Progreso global"),h("b",null,o.pct+"%")), bar(o.pct),
     h("div",{class:"row spread small mt"},h("span",null,"🔥 Racha"),h("b",null,st.cur+" d")));
+  if (typeof syncBadge==="function"){ const sb = syncBadge(); if (sb) mini.append(sb); }
   const tp = $("#tbPct"), ts = $("#tbStreak");
   if (tp){ tp.textContent = o.pct+"%"; tp.title = "Progreso global: "+o.done+" de "+o.total+" módulos"; }
   if (ts){ ts.textContent = "🔥 "+st.cur; ts.title = "Racha actual: "+st.cur+" días"; }
@@ -325,7 +327,8 @@ function viewPanel(v){
         logMinutes(catIn.value, n); toast("✔ "+n+" min de "+(catIn.value==="p"?"Práctica":"Teoría")+" registrados"); route(); }},
         minIn, h("span",{class:"small"},"min de"), catIn, h("button",{class:"btn primary sm",type:"submit"},"Registrar")))));
 
-  /* Respaldo */
+  /* Sincronización y respaldo */
+  if (typeof syncCard==="function"){ const sc = syncCard(); if (sc) v.append(sc); }
   v.append(h("div",{class:"card mt2"},h("h3",null,"Respaldo de progreso (JSON)"),
     h("p",{class:"muted small",style:"margin-top:0"},"Incluye módulos, proyectos, enlaces, quizzes, notas y racha. Guarda el archivo en un repositorio privado o en la nube."),
     h("div",{class:"row"},
@@ -696,12 +699,13 @@ function viewNotes(v){
   });
   const flushPending = () => { if (timer) flush(); };
   const onVisibility = () => { if (document.visibilityState==="hidden") flushPending(); };
+  document.addEventListener("academia:flush", flushPending);
   const onResize = () => { if (UI.noteMode==="split" && !wide()) setMode("edit"); else drawModes(); };
   window.addEventListener("beforeunload", flushPending);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("resize", onResize);
   onLeave(()=>{ flushPending(); clearTimeout(pvTimer);
-    window.removeEventListener("beforeunload", flushPending); document.removeEventListener("visibilitychange", onVisibility); window.removeEventListener("resize", onResize); });
+    window.removeEventListener("beforeunload", flushPending); document.removeEventListener("academia:flush", flushPending); document.removeEventListener("visibilitychange", onVisibility); window.removeEventListener("resize", onResize); });
   const md = n => "# Cuaderno Técnico — Fase "+n+": "+PH[n-1].name+"\n\n"+(S.notes[n]||"_(sin notas)_")+"\n";
   v.append(h("div",{class:"row spread"},tabs,modeBar),h("div",{class:"mt"},wrap),
     h("div",{class:"row spread mt"},status,h("div",{class:"row"},
@@ -1164,4 +1168,5 @@ $("#themeBtn").addEventListener("click", toggleTheme);
 $("#importFile").addEventListener("change", handleImport);
 window.addEventListener("hashchange", route);
 applyTheme();
+if (typeof syncInit==="function") syncInit();   // antes del primer route(): recoge el enlace del correo si llegó en el hash
 route();
