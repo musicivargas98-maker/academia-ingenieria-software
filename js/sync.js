@@ -263,8 +263,25 @@ async function syncSendCode(email){
     {method: "POST", auth: false, body: {email, create_user: true}});
   writeJSON(SYNC_PEND_KEY, {email, at: Date.now()});
 }
-async function syncVerify(email, token){
-  const d = await sbFetch("/auth/v1/verify", {method: "POST", auth: false, body: {type: "email", email, token}});
+/* Acepta el enlace del correo pegado (se canjea su token sin abrirlo, útil en la app instalada)
+   o un código numérico si algún día las plantillas lo incluyen. */
+const LINK_TYPES = ["magiclink", "signup", "email", "invite"];
+function parseLoginInput(input){
+  const v = String(input || "").trim();
+  if (/^\d{6,10}$/.test(v.replace(/\s/g, ""))) return {token: v.replace(/\s/g, "")};
+  let u; try{ u = new URL(v); }catch(_){ return null; }
+  const th = u.searchParams.get("token") || u.searchParams.get("token_hash");
+  if (!th || !/^[\w-]{8,200}$/.test(th)) return null;
+  const t = u.searchParams.get("type");
+  return {token_hash: th, type: LINK_TYPES.includes(t) ? t : "email"};
+}
+async function syncVerify(email, input){
+  const p = parseLoginInput(input);
+  if (!p) throw new Error("Eso no parece el enlace del correo. Mantén presionado el enlace, elige «Copiar enlace» y pégalo completo.");
+  const body = p.token_hash ? {type: p.type, token_hash: p.token_hash} : {type: "email", email, token: p.token};
+  let d;
+  try{ d = await sbFetch("/auth/v1/verify", {method: "POST", auth: false, body}); }
+  catch(e){ if (e.status === 403 || e.code === "otp_expired") throw new Error("Ese enlace ya se usó o venció (duran 1 hora y sirven una sola vez). Pide uno nuevo."); throw e; }
   if (!d || !d.access_token || !d.user) throw new Error("Respuesta inesperada del servidor.");
   storeSession(d); writeJSON(SYNC_PEND_KEY, null);
 }
@@ -364,23 +381,26 @@ function drawSyncCard(){
     }}, email, btn), msg);
     return;
   }
-  const code = h("input", {type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{6,10}", maxlength: "10", required: true,
-    placeholder: "123456", "aria-label": "Código recibido por correo", style: "width:9em;letter-spacing:.15em"});
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const link = h("input", {type: "text", required: true, autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+    placeholder: "Pega aquí el enlace del correo", "aria-label": "Enlace o código recibido por correo", style: "flex:1;min-width:200px"});
   const btn = h("button", {class: "btn primary", type: "submit"}, "Entrar");
-  c.append(h("p", {class: "small", style: "margin:0 0 6px"}, "📧 Te enviamos un enlace a ", h("b", null, pend),
-      ". Abre ese correo ", h("b", null, "en este mismo dispositivo"), " y toca el enlace: volverás a la academia con la sesión iniciada. Si no llega en un par de minutos, revisa la carpeta de spam."),
-    h("p", {class: "small muted", style: "margin:0 0 8px"}, "En iPhone o iPad, si usas la academia instalada en la pantalla de inicio, el enlace se abre en Safari: entra desde Safari o pega allí el enlace."),
-    h("div", {class: "row"},
-      h("button", {class: "btn", type: "button", onclick: () => { writeJSON(SYNC_PEND_KEY, null); SYNC.loginMsg = ""; drawSyncCard(); }}, "Usar otro correo / reenviar")),
-    h("details", {class: "small mt"}, h("summary", null, "Mi correo trae un código de 6 dígitos"),
-    h("form", {class: "row mt", onsubmit: async e => {
-      e.preventDefault(); const v = code.value.replace(/\D/g, "");
-      if (v.length < 6){ msg.textContent = "El código tiene al menos 6 dígitos."; return; }
+  c.append(h("p", {class: "small", style: "margin:0 0 6px"}, "📧 Te enviamos un enlace a ", h("b", null, pend), ". Si no llega en un par de minutos, revisa la carpeta de spam."),
+    standalone
+      ? h("p", {class: "small", style: "margin:0 0 8px"}, h("b", null, "Como usas la academia instalada como app: "),
+          "en el correo ", h("b", null, "no toques"), " el enlace. Mantenlo presionado, elige «Copiar enlace» y pégalo aquí abajo.")
+      : h("p", {class: "small", style: "margin:0 0 8px"}, "Ábrelo ", h("b", null, "en este mismo dispositivo y navegador"),
+          " y toca el enlace: volverás aquí con la sesión iniciada. También puedes mantenerlo presionado, copiarlo y pegarlo aquí abajo."),
+    h("form", {class: "row", onsubmit: async e => {
+      e.preventDefault(); const v = link.value.trim();
+      if (!v){ msg.textContent = "Pega el enlace del correo."; return; }
       btn.disabled = true; msg.textContent = "Verificando…";
       try{ await syncVerify(pend, v); SYNC.loginMsg = ""; toast("☁ Sesión iniciada"); drawSyncCard(); updateChrome(); syncNow(); }
       catch(err){ msg.textContent = err.message; btn.disabled = false; }
-    }}, code, btn)),
-    msg);
+    }}, link, btn),
+    msg,
+    h("div", {class: "row mt"},
+      h("button", {class: "btn sm", type: "button", onclick: () => { writeJSON(SYNC_PEND_KEY, null); SYNC.loginMsg = ""; drawSyncCard(); }}, "Usar otro correo / reenviar")));
 }
 
 /* ---------- Arranque (lo llama app.js antes del primer route()) ---------- */

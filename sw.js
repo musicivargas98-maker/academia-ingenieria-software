@@ -5,7 +5,7 @@
    - Solo actúa sobre peticiones GET del mismo origen (no toca YouTube ni otros sitios).
    index.html lo registra solo en https: o en localhost. */
 "use strict";
-const CACHE = "academia-v4";
+const CACHE = "academia-v5";
 const CORE = ["./", "index.html", "styles.css", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "js/data.js", "js/manifest.js", "js/videos.js", "js/markdown.js", "js/widgets.js", "js/sync.js", "js/app.js"];
